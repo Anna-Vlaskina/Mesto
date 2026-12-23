@@ -1,5 +1,5 @@
 
-export function buildCardElement(cardTemplateContent, deleteCard, handleDeleteCardClick, likeCard, removeLike, addLike, openImage, cardData, meId) {
+export function buildCardElement(cardTemplateContent, deleteCard, handleDeleteCardClick, likeCard, removeLike, addLike, openImage, cardData, meId, onCardUpdated, onCardDeleted) {
   const cardElement = cardTemplateContent.querySelector('.card').cloneNode(true);
   const cardImage = cardElement.querySelector('.card__image');
   const cardLikeButton = cardElement.querySelector('.card__like-button');
@@ -53,31 +53,34 @@ export function buildCardElement(cardTemplateContent, deleteCard, handleDeleteCa
   }
 
   buttonDelete.addEventListener('click', (event) => {
-    deleteCard(event, handleDeleteCardClick);
+    deleteCard(event, handleDeleteCardClick, onCardDeleted);
   });
 
   cardLikeButton.addEventListener('click', (event) => {
-    likeCard(event, removeLike, addLike);
+    likeCard(event, removeLike, addLike, onCardUpdated);
   });
   cardImage.addEventListener('click', openImage);
 
   return cardElement;
 };
 
-export function deleteCard(event, handleDeleteCardClick) {
+export function deleteCard(event, handleDeleteCardClick, onCardDeleted) {
   const clickedDeleteButton = event.currentTarget;
   const cardToRemove = clickedDeleteButton.closest('.card');
   
   handleDeleteCardClick(cardToRemove.dataset.cardId)
     .then(() => {
       cardToRemove.remove();
+      if (onCardDeleted) {
+        onCardDeleted(cardToRemove.dataset.cardId);
+      }
     })
     .catch(error => {
       console.error('Ошибка при удалении карточки:', error);
     });
 }
 
-export function likeCard(event, removeLike, addLike) {
+export function likeCard(event, removeLike, addLike, onCardUpdated) {
   const clickedLikeButton = event.currentTarget;
   const card = clickedLikeButton.closest('.card');
   const likesCountElement = card.querySelector('.card__likes-count');
@@ -91,6 +94,9 @@ export function likeCard(event, removeLike, addLike) {
         likeButton.classList.remove('card__like-button_is-active');
         const likesCount = cardData.likes.length;
         likesCountElement.textContent = likesCount;
+        if (onCardUpdated) {
+          onCardUpdated(cardData);
+        }
       })
       .catch(error => {
         console.error('Ошибка при удалении лайка:', error);
@@ -101,6 +107,9 @@ export function likeCard(event, removeLike, addLike) {
         likeButton.classList.add('card__like-button_is-active');
         const likesCount = cardData.likes.length;
         likesCountElement.textContent = likesCount;
+        if (onCardUpdated) {
+          onCardUpdated(cardData);
+        }
       })
       .catch(error => {
         console.error('Ошибка при добавлении лайка:', error);
