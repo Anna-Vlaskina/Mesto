@@ -15,6 +15,18 @@ import {
 
 const cardTemplateContent = document.querySelector('#card-template').content;
 const cardsContainer = document.querySelector('.places__list');
+const profileSection = document.querySelector('.profile');
+const placesSection = document.querySelector('.places');
+const routePlaceholder = document.querySelector('.content__route-placeholder');
+const routeTitle = routePlaceholder.querySelector('.content__route-title');
+const routeDescription = routePlaceholder.querySelector('.content__route-description');
+const navigationLinks = document.querySelectorAll('.header__nav-link');
+const appState = {
+  currentUser: null,
+  currentUserId: null,
+  cards: []
+};
+let appIsReady = false;
 
 const profileEditButton = document.querySelector('.profile__edit-button');
 const popupTypeEdit = document.querySelector('.popup_type_edit');
@@ -51,6 +63,10 @@ enableValidation(validationConfig);
 // Массив информации о пользователе и карточках
 Promise.all([fetchUserData(), fetchInitialCards()])
   .then(([userData, initialCardsFetch]) => {
+    appState.currentUser = userData;
+    appState.currentUserId = userData._id;
+    appState.cards = initialCardsFetch;
+
     console.log(userData);
     profileTitle.textContent = userData.name;
     profileDescription.textContent = userData.about;
@@ -60,11 +76,89 @@ Promise.all([fetchUserData(), fetchInitialCards()])
 
     profileImage.style.backgroundImage = `url(${userData.avatar})`;
 
-    const meId = userData._id
-
-    console.log(initialCardsFetch);
-    initialCardsFetch.forEach(card => appendCard(card, meId));
+    console.log(appState.cards);
+    appIsReady = true;
+    handleRouteChange();
 });
+
+window.addEventListener('hashchange', handleRouteChange);
+
+function getCurrentRoute() {
+  const hash = window.location.hash;
+
+  if (hash === '#/feed') {
+    return { name: 'feed', activeNavigation: 'feed' };
+  }
+  if (hash === '#/profile') {
+    return {
+      name: 'profile',
+      title: 'Мой профиль',
+      description: 'Страница профиля будет добавлена позже.',
+      activeNavigation: 'profile'
+    };
+  }
+  if (hash === '#/favorites') {
+    return {
+      name: 'favorites',
+      title: 'Избранное',
+      description: 'Страница избранного будет добавлена позже.',
+      activeNavigation: 'favorites'
+    };
+  }
+
+  const userRoute = hash.match(/^#\/users\/([^/]+)$/);
+  if (userRoute) {
+    return {
+      name: 'user',
+      title: 'Профиль пользователя',
+      description: `Страница пользователя ${userRoute[1]} будет добавлена позже.`,
+      activeNavigation: null
+    };
+  }
+
+  return null;
+}
+
+function handleRouteChange() {
+  if (!appIsReady) {
+    return;
+  }
+
+  const route = getCurrentRoute();
+  if (!route) {
+    if (window.location.hash !== '#/feed') {
+      window.location.hash = '#/feed';
+    }
+    return;
+  }
+
+  renderRoute(route);
+}
+
+function renderRoute(route) {
+  const isFeed = route.name === 'feed';
+
+  profileSection.classList.toggle('content__route-hidden', !isFeed);
+  placesSection.classList.toggle('content__route-hidden', !isFeed);
+  routePlaceholder.classList.toggle('content__route-hidden', isFeed);
+
+  if (isFeed) {
+    renderCards(appState.cards);
+  } else {
+    routeTitle.textContent = route.title;
+    routeDescription.textContent = route.description;
+  }
+
+  navigationLinks.forEach(link => {
+    const isActive = link.dataset.route === route.activeNavigation;
+    link.classList.toggle('header__nav-link_active', isActive);
+    if (isActive) {
+      link.setAttribute('aria-current', 'page');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  });
+}
 
 // Заполнение информации пользователя
 async function handleSubmitTypeEdit(event) {
@@ -132,22 +226,13 @@ async function createNewСard(event, nameInput, urlInput, popupElement) {
   const submitButton = event.submitter;
   const valueNameCardInput = nameInput.value;
   const valueUrlInput = urlInput.value;
-  const meId = false;
-
   try {
     submitButton.textContent = 'Сохранение...';
     submitButton.disabled = true;
 
     const response = await addNewCard(valueNameCardInput, valueUrlInput);
-
-    const newCardData = {
-      ...response,
-      name: response.name || valueNameCardInput,
-      link: response.link || valueUrlInput,
-      likes: response.likes || []
-    };
-  
-    const cardElement = buildCardElement(cardTemplateContent, deleteCard, handleDeleteCardClick, likeCard, removeLike, addLike, openImage, newCardData, meId);
+    const cardElement = createCardElement(response, appState.currentUserId);
+    appState.cards.push(response);
     cardsContainer.prepend(cardElement);
 
     closeModal(popupElement);
@@ -164,8 +249,40 @@ async function createNewСard(event, nameInput, urlInput, popupElement) {
 
 // Добавление карточки на страницу
 function appendCard(cardData, meId) {
-  const newCard = buildCardElement(cardTemplateContent, deleteCard, handleDeleteCardClick, likeCard, removeLike, addLike, openImage, cardData, meId);
+  const newCard = createCardElement(cardData, meId);
   cardsContainer.appendChild(newCard);
+}
+
+function renderCards(cardsToRender) {
+  cardsContainer.innerHTML = '';
+  cardsToRender.forEach(card => appendCard(card, appState.currentUserId));
+}
+
+function createCardElement(cardData, meId) {
+  return buildCardElement(
+    cardTemplateContent,
+    deleteCard,
+    handleDeleteCardClick,
+    likeCard,
+    removeLike,
+    addLike,
+    openImage,
+    cardData,
+    meId,
+    updateCardInState,
+    removeCardFromState
+  );
+}
+
+function updateCardInState(updatedCard) {
+  const cardIndex = appState.cards.findIndex(card => card._id === updatedCard._id);
+  if (cardIndex !== -1) {
+    appState.cards[cardIndex] = updatedCard;
+  }
+}
+
+function removeCardFromState(cardId) {
+  appState.cards = appState.cards.filter(card => card._id !== cardId);
 }
 
 // Открытие попапа профиля

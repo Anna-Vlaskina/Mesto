@@ -11,6 +11,11 @@
 <div class="page__content">
   <header class="header page__section">
     <img src="<%=require('./images/logo.svg')%>" alt="Логотип проекта масто" class="logo header__logo">
+    <nav class="header__nav" aria-label="Основная навигация">
+      <a class="header__nav-link" data-route="feed" href="#/feed">Лента</a>
+      <a class="header__nav-link" data-route="profile" href="#/profile">Мой профиль</a>
+      <a class="header__nav-link" data-route="favorites" href="#/favorites">Избранное</a>
+    </nav>
   </header>
   <main class="content">
     <section class="profile page__section">
@@ -25,6 +30,10 @@
     <section class="places page__section">
       <ul class="places__list">
       </ul>
+    </section>
+    <section class="content__route-placeholder content__route-hidden page__section" aria-live="polite">
+      <h1 class="content__route-title"></h1>
+      <p class="content__route-description"></p>
     </section>
   </main>
   <footer class="footer page__section">
