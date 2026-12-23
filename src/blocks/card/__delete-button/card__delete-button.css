@@ -2,12 +2,11 @@
   width: 18px;
   height: 18px;
   background: transparent url('../../../images/delete-icon.svg') center no-repeat;
-  /*Потом это будет из модификатора*/
   background-size: 18px 18px;
   border: none;
   cursor: pointer;
   position: absolute;
-  top: 18px;
+  top: 76px;
   right: 15px;
   padding: 0;
   margin: 0;
