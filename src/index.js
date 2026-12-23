@@ -1,5 +1,3 @@
-
-// Импорты
 import './pages/index.css';
 import { openModal, closeModal } from './components/modal.js';
 import { buildCardElement, deleteCard, likeCard } from './components/card.js';
@@ -15,7 +13,6 @@ import {
   updateProfileAvatar
 } from './components/api.js';
 
-// Объявление констант
 const cardTemplateContent = document.querySelector('#card-template').content;
 const cardsContainer = document.querySelector('.places__list');
 
@@ -49,10 +46,9 @@ const popupFormTypeAvatar = popupTypeAvatar.querySelector('.popup__content .popu
 
 const urlInput = popupFormTypeAvatar.querySelector('.popup__input_type_url');
 
-// Валидация форм
 enableValidation(validationConfig);
 
-// Массив информации о пользователе и карточек
+// Массив информации о пользователе и карточках
 Promise.all([fetchUserData(), fetchInitialCards()])
   .then(([userData, initialCardsFetch]) => {
     console.log(userData);
@@ -145,10 +141,10 @@ async function createNewСard(event, nameInput, urlInput, popupElement) {
     const response = await addNewCard(valueNameCardInput, valueUrlInput);
 
     const newCardData = {
-      name: valueNameCardInput,
-      link: valueUrlInput,
-      likes: [],
-      _id: response._id
+      ...response,
+      name: response.name || valueNameCardInput,
+      link: response.link || valueUrlInput,
+      likes: response.likes || []
     };
   
     const cardElement = buildCardElement(cardTemplateContent, deleteCard, handleDeleteCardClick, likeCard, removeLike, addLike, openImage, newCardData, meId);

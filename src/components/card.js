@@ -5,10 +5,32 @@ export function buildCardElement(cardTemplateContent, deleteCard, handleDeleteCa
   const cardLikeButton = cardElement.querySelector('.card__like-button');
   const buttonDelete = cardElement.querySelector('.card__delete-button');
   const likesCountElement = cardElement.querySelector('.card__likes-count');
+  const authorElement = cardElement.querySelector('.card__author');
+  const authorAvatarLink = cardElement.querySelector('.card__author-avatar-link');
+  const authorAvatar = cardElement.querySelector('.card__author-avatar');
+  const authorNameLink = cardElement.querySelector('.card__author-name');
 
   cardImage.src = cardData.link;
   cardImage.alt = cardData.name;
   cardElement.setAttribute('data-card-id', cardData._id);
+
+  if (cardData.owner) {
+    const author = cardData.owner;
+    const authorProfileLink = `#/users/${encodeURIComponent(author._id)}`;
+
+    authorNameLink.href = authorProfileLink;
+    authorNameLink.textContent = author.name;
+
+    if (author.avatar) {
+      authorAvatarLink.href = authorProfileLink;
+      authorAvatar.src = author.avatar;
+      authorAvatar.alt = `Аватар ${author.name}`;
+    } else {
+      authorAvatarLink.remove();
+    }
+  } else {
+    authorElement.remove();
+  }
 
   cardElement.querySelector('.card__title').textContent = cardData.name;
   const likes = cardData.likes.length;

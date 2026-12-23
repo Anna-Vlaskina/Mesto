@@ -2,6 +2,7 @@
   height: 282px;
   object-fit: cover;
   width: 100%;
+  margin-top: 3px;
 }
 
 .card__image:hover {
