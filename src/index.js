@@ -4,6 +4,7 @@ import { buildCardElement, deleteCard, likeCard } from './components/card.js';
 import { enableValidation, clearValidation, validationConfig } from './components/validation.js';
 import { 
   fetchUserData, 
+  fetchUsers,
   fetchInitialCards, 
   updateProfileOnServer, 
   addNewCard, 
@@ -15,19 +16,23 @@ import {
 
 const cardTemplateContent = document.querySelector('#card-template').content;
 const cardsContainer = document.querySelector('.places__list');
-const emptyFavoritesMessage = document.querySelector('.places__empty-state');
+const emptyCardsMessage = document.querySelector('.places__empty-state');
 const profileSection = document.querySelector('.profile');
 const placesSection = document.querySelector('.places');
 const routePlaceholder = document.querySelector('.content__route-placeholder');
 const routeTitle = routePlaceholder.querySelector('.content__route-title');
 const routeDescription = routePlaceholder.querySelector('.content__route-description');
+const routeBackLink = routePlaceholder.querySelector('.content__route-link');
 const navigationLinks = document.querySelectorAll('.header__nav-link');
 const appState = {
   currentUser: null,
   currentUserId: null,
-  cards: []
+  cards: [],
+  users: null,
+  usersPromise: null
 };
 let appIsReady = false;
+let isCurrentProfile = false;
 
 const profileEditButton = document.querySelector('.profile__edit-button');
 const popupTypeEdit = document.querySelector('.popup_type_edit');
@@ -93,8 +98,6 @@ function getCurrentRoute() {
   if (hash === '#/profile') {
     return {
       name: 'profile',
-      title: 'Мой профиль',
-      description: 'Страница профиля будет добавлена позже.',
       activeNavigation: 'profile'
     };
   }
@@ -107,10 +110,16 @@ function getCurrentRoute() {
 
   const userRoute = hash.match(/^#\/users\/([^/]+)$/);
   if (userRoute) {
+    let userId = userRoute[1];
+    try {
+      userId = decodeURIComponent(userId);
+    } catch (error) {
+      userId = userRoute[1];
+    }
+
     return {
       name: 'user',
-      title: 'Профиль пользователя',
-      description: `Страница пользователя ${userRoute[1]} будет добавлена позже.`,
+      userId,
       activeNavigation: null
     };
   }
@@ -137,20 +146,35 @@ function handleRouteChange() {
 function renderRoute(route) {
   const isFeed = route.name === 'feed';
   const isFavorites = route.name === 'favorites';
+  const isCurrentUserProfile = route.name === 'profile';
+  const isUserProfile = route.name === 'user';
+  const displaysProfileCards = isFeed || isCurrentUserProfile;
 
-  profileSection.classList.toggle('content__route-hidden', !isFeed);
-  placesSection.classList.toggle('content__route-hidden', !isFeed && !isFavorites);
-  routePlaceholder.classList.toggle('content__route-hidden', isFeed || isFavorites);
+  profileSection.classList.toggle('content__route-hidden', !displaysProfileCards);
+  placesSection.classList.toggle(
+    'content__route-hidden',
+    !displaysProfileCards && !isFavorites && !isUserProfile
+  );
+  routePlaceholder.classList.toggle(
+    'content__route-hidden',
+    isFeed || isFavorites || isCurrentUserProfile
+  );
 
   if (isFeed) {
+    renderProfileData(appState.currentUser, true);
     renderCards(appState.cards);
+  } else if (isCurrentUserProfile) {
+    renderProfileData(appState.currentUser, true);
+    renderCards(
+      appState.cards.filter(card => card.owner && card.owner._id === appState.currentUserId),
+      'У вас пока нет опубликованных карточек.'
+    );
   } else if (isFavorites) {
     renderCards(appState.cards.filter(card =>
       card.likes.some(user => user._id === appState.currentUserId)
-    ));
-  } else {
-    routeTitle.textContent = route.title;
-    routeDescription.textContent = route.description;
+    ), 'В избранном пока нет карточек. Отмечайте понравившиеся публикации лайком, чтобы сохранить их здесь.');
+  } else if (isUserProfile) {
+    renderUserRoute(route.userId);
   }
 
   navigationLinks.forEach(link => {
@@ -162,6 +186,107 @@ function renderRoute(route) {
       link.removeAttribute('aria-current');
     }
   });
+}
+
+function renderProfileData(user, canEdit) {
+  profileTitle.textContent = user.name;
+  profileDescription.textContent = user.about;
+  profileImage.style.backgroundImage = user.avatar ? `url(${user.avatar})` : 'none';
+  profileEditButton.classList.toggle('content__route-hidden', !canEdit);
+  profileAddButton.classList.toggle('content__route-hidden', !canEdit);
+  profileImage.classList.toggle('profile__image_readonly', !canEdit);
+  isCurrentProfile = canEdit;
+}
+
+function renderUserRoute(userId) {
+  profileSection.classList.add('content__route-hidden');
+  placesSection.classList.add('content__route-hidden');
+  cardsContainer.innerHTML = '';
+  emptyCardsMessage.classList.remove('places__empty-state_visible');
+  routePlaceholder.classList.remove('content__route-hidden');
+  routeBackLink.classList.add('content__route-hidden');
+  isCurrentProfile = false;
+
+  if (appState.users) {
+    displayUserProfile(userId, appState.users);
+    return;
+  }
+
+  routeTitle.textContent = 'Загрузка профиля';
+  routeDescription.textContent = 'Подождите, данные пользователя загружаются.';
+
+  getUsers()
+    .then(users => {
+      if (isCurrentUserRoute(userId)) {
+        displayUserProfile(userId, users);
+      }
+    })
+    .catch(error => {
+      console.error('Ошибка при загрузке пользователей:', error);
+      if (isCurrentUserRoute(userId)) {
+        showProfileMessage(
+          'Не удалось загрузить профиль',
+          'Попробуйте перейти к профилю позже.',
+          true
+        );
+      }
+    });
+}
+
+function getUsers() {
+  if (appState.users) {
+    return Promise.resolve(appState.users);
+  }
+
+  if (!appState.usersPromise) {
+    appState.usersPromise = fetchUsers()
+      .then(users => {
+        appState.users = users;
+        return users;
+      })
+      .catch(error => {
+        appState.usersPromise = null;
+        throw error;
+      });
+  }
+
+  return appState.usersPromise;
+}
+
+function isCurrentUserRoute(userId) {
+  const route = getCurrentRoute();
+  return route && route.name === 'user' && route.userId === userId;
+}
+
+function displayUserProfile(userId, users) {
+  const user = users.find(userData => userData._id === userId);
+
+  if (!user) {
+    showProfileMessage(
+      'Пользователь не найден',
+      'Профиль недоступен или больше не существует.',
+      true
+    );
+    return;
+  }
+
+  routePlaceholder.classList.add('content__route-hidden');
+  profileSection.classList.remove('content__route-hidden');
+  placesSection.classList.remove('content__route-hidden');
+  renderProfileData(user, user._id === appState.currentUserId);
+  renderCards(
+    appState.cards.filter(card => card.owner && card.owner._id === userId),
+    'У этого пользователя пока нет опубликованных карточек.'
+  );
+}
+
+function showProfileMessage(title, description, showBackLink) {
+  profileSection.classList.add('content__route-hidden');
+  placesSection.classList.add('content__route-hidden');
+  routePlaceholder.classList.remove('content__route-hidden');
+  routeTitle.textContent = title;
+  routeDescription.textContent = description;
+  routeBackLink.classList.toggle('content__route-hidden', !showBackLink);
 }
 
 // Заполнение информации пользователя
@@ -178,6 +303,7 @@ async function handleSubmitTypeEdit(event) {
 
     const updatedData = await updateProfileOnServer(valueNameInput, valueJobInput);
 
+    updateCurrentUser(updatedData);
     profileTitle.textContent = updatedData.name;
     profileDescription.textContent = updatedData.about;
 
@@ -208,7 +334,8 @@ async function handleSubmitTypeAvatar(event, popupElement, inputURL, profileImag
     submitButton.textContent = 'Сохранение...';
     submitButton.disabled = true;
 
-    await updateProfileAvatar(valueUrlInput);
+    const updatedData = await updateProfileAvatar(valueUrlInput);
+    updateCurrentUser({ ...updatedData, avatar: valueUrlInput });
     
     profileImage.style.backgroundImage = `url(${valueUrlInput})`;
     
@@ -235,9 +362,8 @@ async function createNewСard(event, nameInput, urlInput, popupElement) {
     submitButton.disabled = true;
 
     const response = await addNewCard(valueNameCardInput, valueUrlInput);
-    const cardElement = createCardElement(response, appState.currentUserId);
-    appState.cards.push(response);
-    cardsContainer.prepend(cardElement);
+    appState.cards.unshift(response);
+    refreshCardsForCurrentRoute();
 
     closeModal(popupElement);
     event.target.reset();
@@ -257,13 +383,12 @@ function appendCard(cardData, meId) {
   cardsContainer.appendChild(newCard);
 }
 
-function renderCards(cardsToRender) {
+function renderCards(cardsToRender, emptyMessage = '') {
   cardsContainer.innerHTML = '';
   cardsToRender.forEach(card => appendCard(card, appState.currentUserId));
-  emptyFavoritesMessage.classList.toggle(
-    'places__empty-state_visible',
-    window.location.hash === '#/favorites' && cardsToRender.length === 0
-  );
+  const showEmptyMessage = Boolean(emptyMessage) && cardsToRender.length === 0;
+  emptyCardsMessage.textContent = emptyMessage || '';
+  emptyCardsMessage.classList.toggle('places__empty-state_visible', showEmptyMessage);
 }
 
 function createCardElement(cardData, meId) {
@@ -295,9 +420,20 @@ function removeCardFromState(cardId) {
   refreshCardsForCurrentRoute();
 }
 
+function updateCurrentUser(updatedData) {
+  appState.currentUser = { ...appState.currentUser, ...updatedData };
+
+  if (appState.users) {
+    const userIndex = appState.users.findIndex(user => user._id === appState.currentUserId);
+    if (userIndex !== -1) {
+      appState.users[userIndex] = appState.currentUser;
+    }
+  }
+}
+
 function refreshCardsForCurrentRoute() {
   const route = getCurrentRoute();
-  if (route && (route.name === 'feed' || route.name === 'favorites')) {
+  if (route && ['feed', 'favorites', 'profile', 'user'].includes(route.name)) {
     renderRoute(route);
   }
 }
@@ -317,6 +453,10 @@ function fillProfileForm(inputName, inputJob) {
 
 // Открытие попапа обновления аватара
 profileImage.addEventListener('click', () => {
+  if (!isCurrentProfile) {
+    return;
+  }
+
   popupFormTypeAvatar.reset();
   clearValidation(popupFormTypeAvatar, validationConfig);
   openModal(popupTypeAvatar);
