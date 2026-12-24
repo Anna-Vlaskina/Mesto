@@ -18,7 +18,10 @@ const cardTemplateContent = document.querySelector('#card-template').content;
 const cardsContainer = document.querySelector('.places__list');
 const emptyCardsMessage = document.querySelector('.places__empty-state');
 const profileSection = document.querySelector('.profile');
+const feedHomeSection = document.querySelector('.feed-home');
 const placesSection = document.querySelector('.places');
+const feedHeading = document.querySelector('.places__heading');
+const feedAddButton = document.querySelector('.feed-home__cta-button');
 const routePlaceholder = document.querySelector('.content__route-placeholder');
 const routeTitle = routePlaceholder.querySelector('.content__route-title');
 const routeDescription = routePlaceholder.querySelector('.content__route-description');
@@ -148,20 +151,18 @@ function renderRoute(route) {
   const isFavorites = route.name === 'favorites';
   const isCurrentUserProfile = route.name === 'profile';
   const isUserProfile = route.name === 'user';
-  const displaysProfileCards = isFeed || isCurrentUserProfile;
+  const displaysCards = isFeed || isCurrentUserProfile || isFavorites || isUserProfile;
 
-  profileSection.classList.toggle('content__route-hidden', !displaysProfileCards);
-  placesSection.classList.toggle(
-    'content__route-hidden',
-    !displaysProfileCards && !isFavorites && !isUserProfile
-  );
+  profileSection.classList.toggle('content__route-hidden', !isCurrentUserProfile);
+  feedHomeSection.classList.toggle('content__route-hidden', !isFeed);
+  placesSection.classList.toggle('content__route-hidden', !displaysCards);
+  feedHeading.classList.toggle('content__route-hidden', !isFeed);
   routePlaceholder.classList.toggle(
     'content__route-hidden',
     isFeed || isFavorites || isCurrentUserProfile
   );
 
   if (isFeed) {
-    renderProfileData(appState.currentUser, true);
     renderCards(appState.cards);
   } else if (isCurrentUserProfile) {
     renderProfileData(appState.currentUser, true);
@@ -463,11 +464,14 @@ profileImage.addEventListener('click', () => {
 });
 
 // Открытие попапа добавления карточки
-profileAddButton.addEventListener('click', () => {
+function openNewCardModal() {
   popupFormTypeNewCard.reset();
   clearValidation(popupFormTypeNewCard, validationConfig);
   openModal(popupTypeNewCard);
-});
+}
+
+profileAddButton.addEventListener('click', openNewCardModal);
+feedAddButton.addEventListener('click', openNewCardModal);
 
 // Открытие попапа картинки
 function openImage(event) {

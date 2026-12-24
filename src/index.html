@@ -10,7 +10,9 @@
 <body class="page">
 <div class="page__content">
   <header class="header page__section">
-    <img src="<%=require('./images/logo.svg')%>" alt="Логотип проекта масто" class="logo header__logo">
+    <a class="header__logo-link" href="#/feed" aria-label="Перейти на главную страницу Mesto">
+      <img src="<%=require('./images/logo.svg')%>" alt="Логотип Mesto" class="logo header__logo">
+    </a>
     <nav class="header__nav" aria-label="Основная навигация">
       <a class="header__nav-link" data-route="feed" href="#/feed">Лента</a>
       <a class="header__nav-link" data-route="profile" href="#/profile">Мой профиль</a>
@@ -18,16 +20,32 @@
     </nav>
   </header>
   <main class="content">
-    <section class="profile page__section">
+    <section class="profile content__route-hidden page__section">
       <div class="profile__image" style="background-image: url(<%=require('./images/avatar.jpg')%>)"></div>
       <div class="profile__info">
         <h1 class="profile__title">Жак-Ив Кусто</h1>
         <button class="profile__edit-button" type="button"></button>
         <p class="profile__description">Исследователь океана</p>
       </div>
-      <button class="profile__add-button" type="button"></button>
+      <button class="profile__add-button" type="button" aria-label="Добавить место"></button>
     </section>
-    <section class="places page__section">
+    <section class="feed-home content__route-hidden page__section">
+      <div class="feed-home__intro">
+        <h1 class="feed-home__title">Делитесь местами, которые вдохновляют</h1>
+        <p class="feed-home__description">
+          Публикуйте свои открытия и находите новые идеи в публикациях сообщества.
+        </p>
+      </div>
+      <div class="feed-home__cta">
+        <div class="feed-home__cta-copy">
+          <h2 class="feed-home__cta-title">Открой новое место — поделись им с другими!</h2>
+          <p class="feed-home__cta-description">Добавь фотографию и расскажи сообществу о своём открытии.</p>
+        </div>
+        <button class="feed-home__cta-button" type="button">Опубликовать место</button>
+      </div>
+    </section>
+    <section class="places content__route-hidden page__section">
+      <h2 class="places__heading content__route-hidden">Публикации сообщества</h2>
       <ul class="places__list">
       </ul>
       <p class="places__empty-state" aria-live="polite">
