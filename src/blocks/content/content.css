@@ -29,6 +29,14 @@
   line-height: 1.5;
 }
 
+.content__route-link {
+  display: inline-block;
+  margin-top: 20px;
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
 @media screen and (max-width: 480px) {
   .content__route-placeholder {
     min-height: 200px;

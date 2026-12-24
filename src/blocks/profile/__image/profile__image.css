@@ -30,6 +30,14 @@
   background-color: rgba(0, 0, 0, 0.5);
 }
 
+.profile__image_readonly {
+  cursor: default;
+}
+
+.profile__image_readonly::after {
+  display: none;
+}
+
 @media screen and (max-width: 740px) {
   .profile__image {
     margin: 0 10px 0 0;

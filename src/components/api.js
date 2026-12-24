@@ -8,7 +8,7 @@ const config = {
 };
 
 function handleResponse(res) {
-   if (res.ok) {
+  if (res.ok) {
     return res.json();
   }
   return Promise.reject(`Ошибка: ${res.status}`);
@@ -16,6 +16,14 @@ function handleResponse(res) {
 
 export const fetchUserData = () => {
   return fetch(`${config.baseUrl}/users/me`, {
+    method: 'GET',
+    headers: config.headers
+  })
+  .then(handleResponse);
+};
+
+export const fetchUsers = () => {
+  return fetch(`${config.baseUrl}/users`, {
     method: 'GET',
     headers: config.headers
   })
