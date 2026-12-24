@@ -6,6 +6,19 @@
   padding: 15px 0 36px;
 }
 
+.places__empty-state {
+  display: none;
+  margin: 48px 0;
+  color: #ccc;
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.places__empty-state_visible {
+  display: block;
+}
+
 @media screen and (max-width: 568px) {
   .places {
     padding: 15px 0 18px;

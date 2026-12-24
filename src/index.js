@@ -15,6 +15,7 @@ import {
 
 const cardTemplateContent = document.querySelector('#card-template').content;
 const cardsContainer = document.querySelector('.places__list');
+const emptyFavoritesMessage = document.querySelector('.places__empty-state');
 const profileSection = document.querySelector('.profile');
 const placesSection = document.querySelector('.places');
 const routePlaceholder = document.querySelector('.content__route-placeholder');
@@ -100,8 +101,6 @@ function getCurrentRoute() {
   if (hash === '#/favorites') {
     return {
       name: 'favorites',
-      title: 'Избранное',
-      description: 'Страница избранного будет добавлена позже.',
       activeNavigation: 'favorites'
     };
   }
@@ -137,13 +136,18 @@ function handleRouteChange() {
 
 function renderRoute(route) {
   const isFeed = route.name === 'feed';
+  const isFavorites = route.name === 'favorites';
 
   profileSection.classList.toggle('content__route-hidden', !isFeed);
-  placesSection.classList.toggle('content__route-hidden', !isFeed);
-  routePlaceholder.classList.toggle('content__route-hidden', isFeed);
+  placesSection.classList.toggle('content__route-hidden', !isFeed && !isFavorites);
+  routePlaceholder.classList.toggle('content__route-hidden', isFeed || isFavorites);
 
   if (isFeed) {
     renderCards(appState.cards);
+  } else if (isFavorites) {
+    renderCards(appState.cards.filter(card =>
+      card.likes.some(user => user._id === appState.currentUserId)
+    ));
   } else {
     routeTitle.textContent = route.title;
     routeDescription.textContent = route.description;
@@ -256,6 +260,10 @@ function appendCard(cardData, meId) {
 function renderCards(cardsToRender) {
   cardsContainer.innerHTML = '';
   cardsToRender.forEach(card => appendCard(card, appState.currentUserId));
+  emptyFavoritesMessage.classList.toggle(
+    'places__empty-state_visible',
+    window.location.hash === '#/favorites' && cardsToRender.length === 0
+  );
 }
 
 function createCardElement(cardData, meId) {
@@ -278,11 +286,20 @@ function updateCardInState(updatedCard) {
   const cardIndex = appState.cards.findIndex(card => card._id === updatedCard._id);
   if (cardIndex !== -1) {
     appState.cards[cardIndex] = updatedCard;
+    refreshCardsForCurrentRoute();
   }
 }
 
 function removeCardFromState(cardId) {
   appState.cards = appState.cards.filter(card => card._id !== cardId);
+  refreshCardsForCurrentRoute();
+}
+
+function refreshCardsForCurrentRoute() {
+  const route = getCurrentRoute();
+  if (route && (route.name === 'feed' || route.name === 'favorites')) {
+    renderRoute(route);
+  }
 }
 
 // Открытие попапа профиля
